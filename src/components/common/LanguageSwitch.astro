@@ -1,0 +1,51 @@
+---
+import { getLocale, getPagePath, getLocalizedPermalink, locales } from '~/i18n';
+
+const locale = getLocale(Astro.url.pathname);
+const pagePath = getPagePath(Astro.url.pathname);
+---
+
+<div
+  role="group"
+  aria-label={locale === 'vi' ? 'Ngôn ngữ' : 'Language'}
+  class="flex items-center gap-0.5 rounded-full border border-primary/25 p-1 text-xs font-semibold tracking-wide"
+>
+  {
+    locales.map((language) => (
+      <a
+        href={getLocalizedPermalink(pagePath, language)}
+        lang={language}
+        hreflang={language}
+        aria-label={language === 'en' ? 'English' : 'Tiếng Việt'}
+        aria-current={language === locale ? 'true' : undefined}
+        data-language-switch
+        class:list={[
+          'inline-flex min-h-9 min-w-10 items-center justify-center rounded-full px-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+          language === locale ? 'bg-primary text-white' : 'text-heading hover:bg-primary/10',
+        ]}
+      >
+        {language === 'en' ? 'ENG' : 'VN'}
+      </a>
+    ))
+  }
+</div>
+
+<script>
+  // Keep the current section and query when changing language. The links also
+  // work without JavaScript; the selected locale is carried by the URL only.
+  // Update the real href before interaction, not in a bubbling click handler:
+  // Astro's ClientRouter may already have read it by then. This also supports
+  // keyboard activation, modifier clicks and opening a link in a new tab.
+  function updateLanguageLinks() {
+    document.querySelectorAll<HTMLAnchorElement>('[data-language-switch]').forEach((link) => {
+      const target = new URL(link.href);
+      target.search = window.location.search;
+      target.hash = window.location.hash;
+      link.href = target.href;
+    });
+  }
+
+  document.addEventListener('astro:page-load', updateLanguageLinks);
+  window.addEventListener('hashchange', updateLanguageLinks);
+  window.addEventListener('popstate', updateLanguageLinks);
+</script>
