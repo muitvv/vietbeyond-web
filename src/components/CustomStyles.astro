@@ -1,0 +1,54 @@
+---
+// VietBeyond brand colors and fonts.
+// Fonts come from Astro's Fonts API (see `fonts` in astro.config.ts and <Font /> in Layout.astro).
+// Aqua palette (logo approved 2026-12-02): Aqua Splash #85CED1 · Aqua #1F9AA6 · Deep Aqua #14707A ·
+// Deep Sea #1E4A55 · Mist #EEF7F7 · Ink #262322.
+// Contrast: Deep Aqua on Mist 5.3:1 and white on Deep Aqua 5.8:1 (fine for small text and buttons).
+// Aqua #1F9AA6 is only 3.4:1 on white, so it stays decorative (logo, accents), never small text.
+// The site is light-only (ui.theme: 'light:only' in config.yaml); the .dark block mirrors the light theme.
+---
+
+<style is:inline>
+  :root {
+    --aw-font-sans: var(--font-bevietnam);
+    --aw-font-serif: var(--font-cormorant);
+    --aw-font-heading: var(--font-cormorant);
+
+    /* primary: Deep Sea (button hover, icon discs, banner); secondary: Deep Aqua (buttons, taglines) */
+    --aw-color-primary: rgb(30 74 85);
+    --aw-color-secondary: rgb(20 112 122);
+    --aw-color-accent: rgb(31 154 166);
+    --aw-color-link: rgb(20 112 122);
+
+    --aw-color-text-heading: rgb(30 74 85);
+    --aw-color-text-default: rgb(38 35 34);
+    --aw-color-text-muted: rgb(38 35 34 / 72%);
+    --aw-color-bg-page: rgb(238 247 247);
+
+    --aw-color-bg-page-dark: rgb(30 74 85);
+
+    ::selection {
+      background-color: rgb(133 206 209 / 45%);
+    }
+  }
+
+  .dark {
+    --aw-font-sans: var(--font-bevietnam);
+    --aw-font-serif: var(--font-cormorant);
+    --aw-font-heading: var(--font-cormorant);
+
+    --aw-color-primary: rgb(30 74 85);
+    --aw-color-secondary: rgb(20 112 122);
+    --aw-color-accent: rgb(31 154 166);
+    --aw-color-link: rgb(20 112 122);
+
+    --aw-color-text-heading: rgb(30 74 85);
+    --aw-color-text-default: rgb(38 35 34);
+    --aw-color-text-muted: rgb(38 35 34 / 72%);
+    --aw-color-bg-page: rgb(238 247 247);
+
+    ::selection {
+      background-color: rgb(133 206 209 / 45%);
+    }
+  }
+</style>
