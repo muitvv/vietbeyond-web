@@ -1,3 +1,37 @@
+# VietBeyond — đọc trước
+
+Kho này chứa trang giới thiệu thương hiệu VietBeyond — đồ thủ công Việt Nam cho nhà ở, bán ra thế giới — tại https://vietbeyond.com, dựng bằng Astro + AstroWind và xuất bản qua GitHub Pages.
+
+Khi có mâu thuẫn, các quy tắc VietBeyond ở trên được ưu tiên hơn hướng dẫn AstroWind bên dưới.
+
+## Cách làm việc
+
+- Làm trên nhánh `devin/<tên-ngắn>` và mở pull request vào `main`. Không đẩy thẳng lên `main`, không tự gộp pull request; chủ kho sẽ gộp. Khi `main` thay đổi, website thật được cập nhật sau 1–2 phút.
+- Trước khi mở pull request, phải chạy thành công `npm ci`, `npm run build` và `npm run check`.
+- Trong pull request, ghi ngắn gọn nội dung đã đổi và đính kèm ảnh chụp phần đã đổi ở độ rộng 1280 px và 375 px.
+- Trang chỉ dùng giao diện sáng và blog đang tắt; bỏ qua bước kiểm tra blog và giao diện tối trong phần hướng dẫn AstroWind bên dưới.
+- Không đổi `site` hoặc `base` trong `astro.config.ts`, workflow triển khai, `public/CNAME`, cài đặt kho, GitHub Pages, tên miền hoặc DNS.
+- Hỏi trước khi thêm thư viện, script bên thứ ba, công cụ đo lường (analytics), cookie hoặc biểu mẫu thu thập thông tin khách hàng.
+
+## Nội dung
+
+- Chữ trên website viết bằng tiếng Anh, với giọng chân thật, ấm áp, tinh tế, không phô trương và không mang vẻ đồ lưu niệm.
+- Chỉ viết điều có thật. Không dùng từ “handmade” khi chưa chắc chắn; không bịa đánh giá, số liệu, tên xưởng, chứng nhận hoặc đối tác. Khi thiếu thông tin, để `TODO` và hỏi.
+- Không dùng ảnh trên mạng hoặc ảnh AI làm ảnh xưởng hay ảnh sản phẩm thật.
+- Không đưa thông tin cá nhân của chủ kho vào mã nguồn hoặc commit. Email công khai là `hello@vietbeyond.com`, đặt trong `src/navigation.ts`. Để `LLC_NAME` trống cho tới khi chủ kho cung cấp tên chính xác như trên giấy tờ.
+
+## Thương hiệu
+
+- Màu sắc trong `src/components/CustomStyles.astro`:
+  - Aqua Splash `#85CED1`: nền phần đầu trang.
+  - Aqua sẫm `#14707A`: nút và liên kết.
+  - Biển sâu `#1E4A55`: tiêu đề và nền tối.
+  - Sương `#EEF7F7`: nền trang.
+  - Mực `#262322`: chữ nội dung.
+  - Aqua tươi `#1F9AA6`: chỉ dùng để trang trí, không dùng cho chữ nhỏ.
+- Dùng Cormorant Garamond cho tiêu đề và Be Vietnam Pro cho nội dung.
+- Logo, favicon và ảnh chia sẻ liên kết (`src/assets/images/vietbeyond-*.svg`, `src/assets/images/og-vietbeyond.png`, `src/assets/favicons/`) được xuất từ bộ nguồn lưu ngoài kho: không sửa tay, vẽ lại hoặc thêm hiệu ứng. Trên nền Aqua Splash, dùng `vietbeyond-horizontal-on-aqua.svg`; trên nền tối, dùng bản `-reversed`.
+
 # AstroWind Agent Instructions
 
 ## Project Overview
