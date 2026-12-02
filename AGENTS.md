@@ -2,7 +2,7 @@
 
 Kho này chứa trang giới thiệu thương hiệu VietBeyond — đồ thủ công Việt Nam cho nhà ở, bán ra thế giới — tại https://vietbeyond.com, dựng bằng Astro + AstroWind và xuất bản qua GitHub Pages.
 
-Khi có mâu thuẫn, các quy tắc VietBeyond ở trên được ưu tiên hơn hướng dẫn AstroWind bên dưới.
+Khi có mâu thuẫn, các quy tắc VietBeyond trong phần này được ưu tiên hơn hướng dẫn AstroWind bên dưới.
 
 ## Cách làm việc
 
