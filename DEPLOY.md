@@ -35,17 +35,17 @@ git push -u origin main
 
 Spaceship → Domains → vietbeyond.com → **DNS records**. Xóa các bản ghi A, AAAA, CNAME hoặc chuyển hướng (parking) đang có ở `@` và `www`, rồi thêm:
 
-| Loại  | Host | Giá trị                 |
-| ----- | ---- | ----------------------- |
-| A     | @    | 185.199.108.153         |
-| A     | @    | 185.199.109.153         |
-| A     | @    | 185.199.110.153         |
-| A     | @    | 185.199.111.153         |
-| AAAA  | @    | 2606:50c0:8000::153     |
-| AAAA  | @    | 2606:50c0:8001::153     |
-| AAAA  | @    | 2606:50c0:8002::153     |
-| AAAA  | @    | 2606:50c0:8003::153     |
-| CNAME | www  | `muitvv.github.io`      |
+| Loại  | Host | Giá trị             |
+| ----- | ---- | ------------------- |
+| A     | @    | 185.199.108.153     |
+| A     | @    | 185.199.109.153     |
+| A     | @    | 185.199.110.153     |
+| A     | @    | 185.199.111.153     |
+| AAAA  | @    | 2606:50c0:8000::153 |
+| AAAA  | @    | 2606:50c0:8001::153 |
+| AAAA  | @    | 2606:50c0:8002::153 |
+| AAAA  | @    | 2606:50c0:8003::153 |
+| CNAME | www  | `muitvv.github.io`  |
 
 Không đụng tới bản ghi MX, TXT của hộp thư.
 
