@@ -1,15 +1,17 @@
 ---
 import Layout from '~/layouts/Layout.astro';
-import { getHomePermalink } from '~/utils/permalinks';
+import { getLocalizedPermalink } from '~/i18n';
 
 const metadata = {
-  title: 'Page not found',
+  title: 'Page not found / Không tìm thấy trang',
   robots: { index: false, follow: true },
 };
 ---
 
 <Layout metadata={metadata}>
-  <section class="flex items-center h-full p-16">
+  <!-- GitHub Pages serves this one static file for missing URLs in either language.
+       Keep both recovery links available, even without JavaScript. -->
+  <section class="flex items-center min-h-screen px-4 py-16">
     <div class="container flex flex-col items-center justify-center px-5 mx-auto my-8">
       <div class="max-w-md text-center">
         <h1 class="mb-8 font-bold text-9xl font-heading">
@@ -17,8 +19,15 @@ const metadata = {
           <span class="text-primary">404</span>
         </h1>
         <p class="text-3xl font-semibold md:text-3xl">Sorry, we couldn't find this page.</p>
-        <p class="mt-4 mb-8 text-lg text-muted">Let's get you back to VietBeyond.</p>
-        <a href={getHomePermalink()} class="btn-primary">Back to homepage</a>
+        <p class="mt-4 text-lg text-muted">Let's get you back to VietBeyond.</p>
+        <div lang="vi" class="mt-8">
+          <p class="text-2xl font-semibold">Không tìm thấy trang này.</p>
+          <p class="mt-4 text-lg text-muted">Hãy quay về với VietBeyond.</p>
+        </div>
+        <div class="mt-8 flex flex-wrap justify-center gap-4">
+          <a href={getLocalizedPermalink('/', 'en')} lang="en" hreflang="en" class="btn-primary">Home · ENG</a>
+          <a href={getLocalizedPermalink('/', 'vi')} lang="vi" hreflang="vi" class="btn-secondary">Trang chủ · VN</a>
+        </div>
       </div>
     </div>
   </section>

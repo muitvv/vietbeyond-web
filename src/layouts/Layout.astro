@@ -17,13 +17,24 @@ import Intersect from '~/components/common/Intersect.astro';
 import { ClientRouter } from 'astro:transitions';
 
 import type { MetaData as MetaDataType } from '~/types';
+import { getLocale, getPagePath, getLocalizedPermalink, locales } from '~/i18n';
+import { getCanonical } from '~/utils/permalinks';
+import { homeContent } from '~/data/home';
 
 export interface Props {
   metadata?: MetaDataType;
 }
 
 const { metadata = {} } = Astro.props;
-const { language, textDirection } = I18N;
+const { textDirection } = I18N;
+const language = getLocale(Astro.url.pathname);
+const pagePath = getPagePath(Astro.url.pathname);
+const hasTranslations = pagePath === '/' || pagePath === '/privacy';
+const localizedMetadata = {
+  description: homeContent[language].description,
+  ...metadata,
+  openGraph: { ...metadata.openGraph, locale: language === 'vi' ? 'vi_VN' : 'en_US' },
+};
 ---
 
 <!doctype html>
@@ -35,7 +46,25 @@ const { language, textDirection } = I18N;
     <Font cssVariable="--font-bevietnam" preload />
     <CustomStyles />
     <ApplyColorMode />
-    <Metadata {...metadata} />
+    <Metadata {...localizedMetadata} />
+    {
+      hasTranslations && (
+        <>
+          {locales.map((locale) => (
+            <link
+              rel="alternate"
+              hreflang={locale}
+              href={String(getCanonical(getLocalizedPermalink(pagePath, locale)))}
+            />
+          ))}
+          <link
+            rel="alternate"
+            hreflang="x-default"
+            href={String(getCanonical(getLocalizedPermalink(pagePath, 'en')))}
+          />
+        </>
+      )
+    }
     <SiteVerification />
     <!-- No analytics on purpose: the privacy page says the site does not track visitors. -->
 

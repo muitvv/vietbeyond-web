@@ -1,0 +1,163 @@
+---
+import Layout from '~/layouts/PageLayout.astro';
+
+import Hero from '~/components/widgets/Hero.astro';
+import Content from '~/components/widgets/Content.astro';
+import Features from '~/components/widgets/Features.astro';
+import CallToAction from '~/components/widgets/CallToAction.astro';
+import StructuredData from '~/components/common/StructuredData.astro';
+import { SITE } from 'astrowind:config';
+import favIconSvg from '~/assets/favicons/favicon.svg';
+import markReversed from '~/assets/images/vietbeyond-symbol-reversed.svg';
+import { CONTACT_EMAIL } from '~/navigation';
+import { homeContent } from '~/data/home';
+import { getLocale } from '~/i18n';
+
+const locale = getLocale(Astro.url.pathname);
+const copy = homeContent[locale];
+
+const metadata = {
+  title: copy.title,
+  description: copy.description,
+  ignoreTitleTemplate: true,
+};
+
+// Structured data built only from src/config.yaml, so everything in it is true for this site.
+const organizationId = `${SITE?.site}/#organization`;
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${SITE?.site}/#website`,
+    name: SITE?.name,
+    url: new URL(Astro.url.pathname, SITE.site).href,
+    inLanguage: locale,
+    publisher: { '@id': organizationId },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    '@id': organizationId,
+    name: SITE?.name,
+    url: SITE?.site,
+    logo: new URL(favIconSvg.src, SITE?.site).toString(),
+  },
+];
+
+const makersMailto = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(copy.makersSubject)}`;
+---
+
+<Layout metadata={metadata}>
+  <StructuredData slot="head" schema={structuredData} />
+
+  <!-- Hero ************************** -->
+
+  <Hero
+    tagline={`<span class="text-heading">${copy.tagline}</span>`}
+    actions={[
+      { variant: 'primary', text: copy.contact, href: `mailto:${CONTACT_EMAIL}`, icon: 'tabler:mail' },
+      { text: copy.story, href: '#story' },
+    ]}
+  >
+    <Fragment slot="title">
+      {copy.heading[0]}{' '}
+      <span class="text-secondary">{copy.heading[1]}</span>
+    </Fragment>
+
+    <Fragment slot="subtitle">
+      {copy.intro}
+    </Fragment>
+
+    <Fragment slot="bg">
+      <!-- Aqua Splash band behind the hero and the transparent header (brand background color) -->
+      <div class="absolute inset-0 bg-[#85CED1]"></div>
+      <div class="absolute inset-x-0 bottom-0 h-32 md:h-44 text-primary opacity-[0.14]">
+        <svg viewBox="0 0 1440 160" preserveAspectRatio="none" class="w-full h-full" aria-hidden="true">
+          <path
+            d="M0 60 q60 -22 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"></path>
+          <path
+            d="M0 95 q60 -22 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"></path>
+          <path
+            d="M0 130 q60 -22 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"></path>
+        </svg>
+      </div>
+    </Fragment>
+  </Hero>
+
+  <!-- Our story ********************* -->
+
+  <Content id="story" tagline={copy.story} title={copy.storyTitle}>
+    <Fragment slot="content">
+      {copy.storyParagraphs.map((paragraph, index) => <p class:list={[{ 'mt-4': index > 0 }]}>{paragraph}</p>)}
+    </Fragment>
+
+    <Fragment slot="image">
+      <div class="aspect-[4/3] w-full rounded-2xl bg-primary flex items-center justify-center">
+        <img
+          src={markReversed.src}
+          width={markReversed.width}
+          height={markReversed.height}
+          alt={copy.markAlt}
+          class="w-3/4 h-auto"
+        />
+      </div>
+    </Fragment>
+  </Content>
+
+  <!-- Our direction ***************** -->
+
+  <Features id="direction" tagline={copy.direction} title={copy.directionTitle} columns={3} items={copy.directionItems}>
+    <Fragment slot="bg">
+      <div class="absolute inset-0 bg-white/55"></div>
+    </Fragment>
+  </Features>
+
+  <!-- Crafts ************************ -->
+
+  <Features
+    id="crafts"
+    tagline={copy.crafts}
+    title={copy.craftsTitle}
+    subtitle={copy.craftsSubtitle}
+    columns={3}
+    items={copy.craftItems}
+  />
+
+  <!-- Why VietBeyond **************** -->
+
+  <Features id="name" tagline={copy.name} title={copy.nameTitle} subtitle={copy.nameSubtitle}>
+    <Fragment slot="bg">
+      <div class="absolute inset-0 bg-white/55"></div>
+    </Fragment>
+  </Features>
+
+  <!-- For makers ******************** -->
+
+  <CallToAction
+    id="makers"
+    layout="banner"
+    tagline={`<span class="text-[#85CED1]">${copy.makers}</span>`}
+    actions={[{ variant: 'primary', text: copy.makersContact, href: makersMailto, icon: 'tabler:mail' }]}
+  >
+    <Fragment slot="title">{copy.makersTitle}</Fragment>
+    <Fragment slot="subtitle">{copy.makersSubtitle}</Fragment>
+  </CallToAction>
+
+  <!-- Contact *********************** -->
+
+  <CallToAction
+    id="contact"
+    title={copy.contactTitle}
+    subtitle={copy.contactSubtitle}
+    actions={[{ variant: 'primary', text: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}`, icon: 'tabler:mail' }]}
+  />
+</Layout>
