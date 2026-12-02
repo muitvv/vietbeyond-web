@@ -18,14 +18,9 @@ Các bước có dấu ⏸ là chủ tài khoản tự bấm.
 
 ## 2. Đẩy code lên
 
-Mở PowerShell trong thư mục web (thư mục có file `package.json`), chạy lần lượt (thay `<tai-khoan>` bằng tên tài khoản GitHub):
+Kho git trong máy đã tạo sẵn (nhánh `main`, remote `origin` trỏ tới `https://github.com/muitvv/vietbeyond-web.git`). Mở PowerShell trong thư mục web (thư mục có file `package.json`) và chạy:
 
 ```powershell
-git init
-git add .
-git commit -m "VietBeyond website"
-git branch -M main
-git remote add origin https://github.com/<tai-khoan>/vietbeyond-web.git
 git push -u origin main
 ```
 
@@ -50,14 +45,14 @@ Spaceship → Domains → vietbeyond.com → **DNS records**. Xóa các bản gh
 | AAAA  | @    | 2606:50c0:8001::153     |
 | AAAA  | @    | 2606:50c0:8002::153     |
 | AAAA  | @    | 2606:50c0:8003::153     |
-| CNAME | www  | `<tai-khoan>.github.io` |
+| CNAME | www  | `muitvv.github.io`      |
 
 Không đụng tới bản ghi MX, TXT của hộp thư.
 
 ## 5. ⏸ Xác minh tên miền (nên làm, chống người khác chiếm tên miền trên GitHub)
 
 1. Ảnh đại diện GitHub → **Settings → Pages → Add a domain** → nhập `vietbeyond.com`.
-2. GitHub đưa một bản ghi TXT (tên dạng `_github-pages-challenge-<tai-khoan>`). Thêm bản ghi đó ở Spaceship.
+2. GitHub đưa một bản ghi TXT (tên dạng `_github-pages-challenge-muitvv`). Thêm bản ghi đó ở Spaceship.
 3. Quay lại GitHub bấm **Verify**.
 
 ## 6. Bật HTTPS và kiểm tra
