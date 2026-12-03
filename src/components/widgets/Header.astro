@@ -205,6 +205,8 @@ const persistKey = `header-${Array.from(
     private onScroll?: () => void;
     private mql?: MediaQueryList;
     private onMqlChange?: () => void;
+    private onBeforeSwap?: () => void;
+    private onPopState?: () => void;
     private onPageLoad = () => {
       this.updateActiveLinks();
       this.closeOpenDropdown();
@@ -226,17 +228,21 @@ const persistKey = `header-${Array.from(
         toggle?.classList.remove('expanded');
         toggle?.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('overflow-hidden');
-        header?.classList.remove('h-screen', 'expanded', 'bg-page');
+        header?.classList.remove('expanded', 'bg-page');
         nav?.classList.add('hidden');
         lastChild?.classList.add('hidden');
       };
+
+      this.onBeforeSwap = closeMenu;
+      document.addEventListener('astro:before-swap', this.onBeforeSwap);
+      this.onPopState = closeMenu;
+      window.addEventListener('popstate', this.onPopState);
 
       // Mobile menu toggle.
       toggle?.addEventListener('click', () => {
         const expanded = toggle.classList.toggle('expanded');
         toggle.setAttribute('aria-expanded', String(expanded));
         document.body.classList.toggle('overflow-hidden');
-        header?.classList.toggle('h-screen');
         header?.classList.toggle('expanded');
         header?.classList.toggle('bg-page');
         nav?.classList.toggle('hidden');
@@ -285,6 +291,8 @@ const persistKey = `header-${Array.from(
     disconnectedCallback() {
       if (this.onScroll) document.removeEventListener('scroll', this.onScroll);
       if (this.mql && this.onMqlChange) this.mql.removeEventListener('change', this.onMqlChange);
+      if (this.onBeforeSwap) document.removeEventListener('astro:before-swap', this.onBeforeSwap);
+      if (this.onPopState) window.removeEventListener('popstate', this.onPopState);
       document.removeEventListener('astro:page-load', this.onPageLoad);
     }
 
