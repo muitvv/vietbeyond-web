@@ -251,9 +251,11 @@ const persistKey = `header-${Array.from(
       const focusPageTarget = (link: HTMLAnchorElement) => {
         const destination = new URL(link.href, window.location.href);
         const currentPage = new URL(window.location.href);
+        const normalizePathname = (pathname: string) =>
+          pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
         if (
           destination.origin !== currentPage.origin ||
-          destination.pathname !== currentPage.pathname ||
+          normalizePathname(destination.pathname) !== normalizePathname(currentPage.pathname) ||
           !destination.hash
         ) {
           return;

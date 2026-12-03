@@ -103,8 +103,9 @@ class FakeElement {
   }
 }
 
-function createFixture(width = 375) {
+function createFixture(width = 375, { locationHref = 'https://vietbeyond.com/', contactHref = '/#contact' } = {}) {
   const documentListeners = new Map();
+  const pageTargets = new Map();
   const document = {
     activeElement: null,
     addEventListener(type, listener) {
@@ -119,7 +120,7 @@ function createFixture(width = 375) {
       );
     },
     getElementById(id) {
-      return id === 'contact' ? pageContact : null;
+      return pageTargets.get(id) ?? null;
     },
   };
   document.body = new FakeElement(document, 'body');
@@ -137,7 +138,7 @@ function createFixture(width = 375) {
     },
   };
   const window = {
-    location: { href: 'https://vietbeyond.com/', pathname: '/' },
+    location: { href: locationHref, pathname: new URL(locationHref).pathname },
     matchMedia: () => media,
     getComputedStyle: () => ({ visibility: 'visible' }),
   };
@@ -159,7 +160,7 @@ function createFixture(width = 375) {
   });
   const contactLink = new FakeElement(document, 'contact-link', {
     tagName: 'A',
-    href: '/#contact',
+    href: contactHref,
     visible: () => !media.matches || !nav.classList.contains('hidden'),
   });
   const fixedHeaderCta = new FakeElement(document, 'fixed-header-cta', {
@@ -169,6 +170,9 @@ function createFixture(width = 375) {
   const beforeHeader = new FakeElement(document, 'before-header', { tagName: 'A' });
   const obscuredMainCta = new FakeElement(document, 'obscured-main-cta', { tagName: 'A' });
   const pageContact = new FakeElement(document, 'contact-section');
+  const pageCrafts = new FakeElement(document, 'crafts-section');
+  pageTargets.set('contact', pageContact);
+  pageTargets.set('crafts', pageCrafts);
   header.children = [logo, languageSwitch, toggle, firstLink, contactLink, fixedHeaderCta];
   const containsHeaderChild = header.contains.bind(header);
   header.contains = (element) => element === nav || containsHeaderChild(element);
@@ -248,6 +252,7 @@ function createFixture(width = 375) {
     media,
     nav,
     obscuredMainCta,
+    pageCrafts,
     pageContact,
     press,
     resize(nextWidth) {
@@ -321,6 +326,18 @@ test('choosing an in-page menu link closes the menu and focuses its destination'
 
   assert.equal(fixture.toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(fixture.document.activeElement, fixture.pageContact);
+});
+
+test('localized homepage links match when the current URL has a trailing slash', () => {
+  const fixture = createFixture(375, {
+    locationHref: 'https://vietbeyond.com/vi/',
+    contactHref: '/vi#crafts',
+  });
+  fixture.openMenu();
+
+  fixture.nav.dispatch('click', { target: fixture.contactLink });
+
+  assert.equal(fixture.document.activeElement, fixture.pageCrafts);
 });
 
 test('resizing transfers focus only when the previously focused control becomes hidden', () => {
