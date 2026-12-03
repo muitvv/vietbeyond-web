@@ -96,6 +96,12 @@
   padding: 0 5px;
 }
 
+#header.expanded > div:first-child {
+  position: fixed;
+  inset: 0;
+  background-color: var(--aw-color-bg-page);
+}
+
 .dropdown:focus .dropdown-menu,
 .dropdown:focus-within .dropdown-menu,
 .dropdown:hover .dropdown-menu {
