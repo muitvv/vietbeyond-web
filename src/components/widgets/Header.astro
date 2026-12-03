@@ -201,15 +201,26 @@ const persistKey = `header-${Array.from(
 </style>
 
 <script>
+  const normalizePathname = (pathname: string) =>
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+
   class AwHeader extends HTMLElement {
     private onScroll?: () => void;
     private mql?: MediaQueryList;
     private onMqlChange?: () => void;
+    private onMenuKeydown?: (event: KeyboardEvent) => void;
+    private pendingFocusTarget?: URL;
+    private toggleElement?: HTMLElement;
+    private navElement?: HTMLElement;
+    private onToggleClick?: () => void;
+    private onNavClick?: (event: MouseEvent) => void;
+    private onDropdownClick?: (event: MouseEvent) => void;
     private onBeforeSwap?: () => void;
     private onPopState?: () => void;
     private onPageLoad = () => {
       this.updateActiveLinks();
       this.closeOpenDropdown();
+      this.restorePendingFocusTarget();
     };
 
     connectedCallback() {
@@ -217,6 +228,8 @@ const persistKey = `header-${Array.from(
       const toggle = this.querySelector<HTMLElement>('[data-aw-toggle-menu]');
       const nav = this.querySelector<HTMLElement>('#header nav');
       const lastChild = this.querySelector<HTMLElement>('#header > div > div:last-child');
+      this.toggleElement = toggle ?? undefined;
+      this.navElement = nav ?? undefined;
 
       // The header persists across view transitions (transition:persist), so
       // the server-rendered `aw-link-active` class would go stale. Re-compute it
@@ -233,39 +246,126 @@ const persistKey = `header-${Array.from(
         lastChild?.classList.add('hidden');
       };
 
+      const getFocusableElements = () =>
+        Array.from(
+          header?.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          ) ?? []
+        ).filter((element) => {
+          const style = window.getComputedStyle(element);
+          return (
+            element.tabIndex >= 0 &&
+            !element.hasAttribute('disabled') &&
+            element.getClientRects().length > 0 &&
+            style.visibility !== 'hidden' &&
+            !element.closest('[inert], [aria-hidden="true"]')
+          );
+        });
+
+      const focusPageTarget = (link: HTMLAnchorElement) => {
+        const destination = new URL(link.href, window.location.href);
+        const currentPage = new URL(window.location.href);
+        if (
+          destination.origin !== currentPage.origin ||
+          normalizePathname(destination.pathname) !== normalizePathname(currentPage.pathname) ||
+          !destination.hash
+        ) {
+          return;
+        }
+
+        if (destination.pathname !== currentPage.pathname || destination.search !== currentPage.search) {
+          this.pendingFocusTarget = destination;
+          return;
+        }
+        this.focusPageElement(document.getElementById(decodeURIComponent(destination.hash.slice(1))));
+      };
+
       this.onBeforeSwap = closeMenu;
       document.addEventListener('astro:before-swap', this.onBeforeSwap);
       this.onPopState = closeMenu;
       window.addEventListener('popstate', this.onPopState);
-
       // Mobile menu toggle.
-      toggle?.addEventListener('click', () => {
-        const expanded = toggle.classList.toggle('expanded');
-        toggle.setAttribute('aria-expanded', String(expanded));
-        document.body.classList.toggle('overflow-hidden');
-        header?.classList.toggle('expanded');
-        header?.classList.toggle('bg-page');
-        nav?.classList.toggle('hidden');
-        lastChild?.classList.toggle('hidden');
-      });
+      if (toggle) {
+        const onToggleClick = () => {
+          const expanded = toggle.classList.toggle('expanded');
+          toggle.setAttribute('aria-expanded', String(expanded));
+          document.body.classList.toggle('overflow-hidden');
+          header?.classList.toggle('expanded');
+          header?.classList.toggle('bg-page');
+          nav?.classList.toggle('hidden');
+          lastChild?.classList.toggle('hidden');
+        };
+        this.onToggleClick = onToggleClick;
+        toggle.addEventListener('click', onToggleClick);
+      }
 
       // Close the mobile menu when a nav link is clicked.
-      nav?.addEventListener('click', closeMenu);
+      const onNavClick = (event: MouseEvent) => {
+        const menuWasOpen = this.mql?.matches && toggle?.getAttribute('aria-expanded') === 'true';
+        const link = (event.target as HTMLElement)?.closest<HTMLAnchorElement>('a[href]');
+        this.pendingFocusTarget = undefined;
+        closeMenu();
+        if (menuWasOpen && link) focusPageTarget(link);
+      };
+      this.onNavClick = onNavClick;
+      nav?.addEventListener('click', onNavClick);
 
       // Desktop dropdowns open on hover/`:focus-within`. When a dropdown link is
       // clicked it keeps focus, and because the header uses `transition:persist`
       // the dropdown would stay open after the client-side navigation. Blur the
       // link on click so it closes right away (the `astro:page-load` handler is
       // the safety net if focus is restored during the swap).
-      nav?.addEventListener('click', (e) => {
+      const onDropdownClick = (e: MouseEvent) => {
         const link = (e.target as HTMLElement)?.closest<HTMLElement>('.dropdown-menu a');
         if (link) link.blur();
-      });
+      };
+      this.onDropdownClick = onDropdownClick;
+      nav?.addEventListener('click', onDropdownClick);
 
       // Close it when leaving the mobile/tablet breakpoint (desktop nav starts at `lg`).
       this.mql = window.matchMedia('(max-width: 1023px)');
-      this.onMqlChange = () => closeMenu();
+      this.onMqlChange = () => {
+        const active = document.activeElement as HTMLElement | null;
+        closeMenu();
+        if (active && this.contains(active) && !getFocusableElements().includes(active)) {
+          const fallback = this.mql?.matches ? toggle : getFocusableElements()[0];
+          fallback?.focus();
+        }
+      };
       this.mql.addEventListener('change', this.onMqlChange);
+
+      this.onMenuKeydown = (event) => {
+        if (!this.mql?.matches || toggle?.getAttribute('aria-expanded') !== 'true') return;
+
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeMenu();
+          toggle?.focus();
+          return;
+        }
+
+        if (event.key !== 'Tab') return;
+
+        const focusableElements = getFocusableElements();
+        if (focusableElements.length === 0) {
+          event.preventDefault();
+          toggle?.focus();
+          return;
+        }
+
+        const activeElement = document.activeElement as HTMLElement;
+        const activeIndex = focusableElements.indexOf(activeElement);
+        if (activeIndex === -1 && header?.contains(activeElement)) return;
+        const lastIndex = focusableElements.length - 1;
+        if (event.shiftKey && activeIndex <= 0) {
+          event.preventDefault();
+          focusableElements[lastIndex].focus();
+        } else if (!event.shiftKey && (activeIndex === -1 || activeIndex === lastIndex)) {
+          event.preventDefault();
+          focusableElements[0].focus();
+        }
+      };
+      document.addEventListener('keydown', this.onMenuKeydown);
 
       // Sticky header: toggle the `scroll` class past a small threshold.
       if (header?.hasAttribute('data-aw-sticky-header')) {
@@ -289,11 +389,51 @@ const persistKey = `header-${Array.from(
     }
 
     disconnectedCallback() {
+      if (this.toggleElement && this.onToggleClick) {
+        this.toggleElement.removeEventListener('click', this.onToggleClick);
+      }
+      if (this.navElement && this.onNavClick) this.navElement.removeEventListener('click', this.onNavClick);
+      if (this.navElement && this.onDropdownClick) {
+        this.navElement.removeEventListener('click', this.onDropdownClick);
+      }
+      this.toggleElement = undefined;
+      this.navElement = undefined;
+      this.onToggleClick = undefined;
+      this.onNavClick = undefined;
+      this.onDropdownClick = undefined;
       if (this.onScroll) document.removeEventListener('scroll', this.onScroll);
       if (this.mql && this.onMqlChange) this.mql.removeEventListener('change', this.onMqlChange);
+      if (this.onMenuKeydown) document.removeEventListener('keydown', this.onMenuKeydown);
       if (this.onBeforeSwap) document.removeEventListener('astro:before-swap', this.onBeforeSwap);
       if (this.onPopState) window.removeEventListener('popstate', this.onPopState);
       document.removeEventListener('astro:page-load', this.onPageLoad);
+    }
+
+    private restorePendingFocusTarget() {
+      const destination = this.pendingFocusTarget;
+      this.pendingFocusTarget = undefined;
+      if (!destination) return;
+
+      const currentPage = new URL(window.location.href);
+      if (
+        destination.origin !== currentPage.origin ||
+        normalizePathname(destination.pathname) !== normalizePathname(currentPage.pathname) ||
+        destination.search !== currentPage.search ||
+        destination.hash !== currentPage.hash
+      ) {
+        return;
+      }
+
+      this.focusPageElement(document.getElementById(decodeURIComponent(destination.hash.slice(1))));
+    }
+
+    private focusPageElement(target: HTMLElement | null) {
+      if (!target) return;
+      if (!target.hasAttribute('tabindex')) {
+        target.setAttribute('tabindex', '-1');
+        target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+      }
+      target.focus({ preventScroll: true });
     }
 
     // With `transition:persist` the header (and its focus) survives client-side
