@@ -30,7 +30,8 @@ function attribute(tag, name) {
 for (const route of routes) {
   test(`${route.path} publishes a complete ${route.locale} page with matching locale links and metadata`, async () => {
     const html = await readFile(new URL(`../dist/${route.file}`, import.meta.url), 'utf8');
-    assert.equal(attribute(html.match(/<html\b[^>]*>/)[0], 'lang'), route.locale);
+    const rootTag = html.match(/<html\b[^>]*>/)[0];
+    assert.equal(attribute(rootTag, 'lang'), route.locale);
     assert.ok(html.includes(route.title));
 
     const links = [...html.matchAll(/<link\b[^>]*>/g)].map(([tag]) => tag);
@@ -68,6 +69,11 @@ for (const route of routes) {
       assert.equal(attribute(link, 'aria-current'), locale === route.locale ? 'true' : undefined);
     }
     if (basePage === '/') {
+      assert.doesNotMatch(
+        rootTag,
+        /\b2xl:text-\[20px\]/,
+        'the 2xl breakpoint must not override the user-set root font size'
+      );
       const headline = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<[^>]*>/g, '');
       assert.match(headline, route.locale === 'vi' ? /Việt,\s+vươn/ : /craft,\s+beyond/);
       for (const section of ['story', 'direction', 'crafts', 'name', 'makers', 'contact']) {
