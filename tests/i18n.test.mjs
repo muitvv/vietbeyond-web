@@ -13,13 +13,23 @@ const routes = [
     title: 'Nghề thủ công Việt, vươn ra thế giới',
     privacy: 'Quyền riêng tư',
   },
-  { file: 'privacy/index.html', path: '/privacy', locale: 'en', title: 'Privacy', privacy: 'Privacy' },
+  {
+    file: 'privacy/index.html',
+    path: '/privacy',
+    locale: 'en',
+    title: 'Privacy',
+    privacy: 'Privacy',
+    description:
+      'The VietBeyond website uses no cookies or tracking. Learn what data GitHub Pages may process and how we handle the emails you send us.',
+  },
   {
     file: 'vi/privacy/index.html',
     path: '/vi/privacy',
     locale: 'vi',
     title: 'Quyền riêng tư',
     privacy: 'Quyền riêng tư',
+    description:
+      'Website VietBeyond không dùng cookie hay công cụ theo dõi. Tìm hiểu về dữ liệu GitHub Pages có thể xử lý và cách chúng tôi dùng email bạn gửi.',
   },
 ];
 
@@ -52,6 +62,21 @@ for (const route of routes) {
     assert.equal(attribute(ogUrl[0], 'content'), expectedUrl);
     const ogLocale = [...html.matchAll(/<meta\b[^>]*>/g)].find(([tag]) => attribute(tag, 'property') === 'og:locale');
     assert.equal(attribute(ogLocale[0], 'content'), route.locale === 'vi' ? 'vi_VN' : 'en_US');
+
+    if (route.description) {
+      const meta = [...html.matchAll(/<meta\b[^>]*>/g)].map(([tag]) => tag);
+      for (const [key, value] of [
+        ['name', 'description'],
+        ['property', 'og:description'],
+      ]) {
+        const descriptions = meta.filter((tag) => attribute(tag, key) === value);
+        assert.deepEqual(
+          descriptions.map((tag) => attribute(tag, 'content')),
+          [route.description],
+          value
+        );
+      }
+    }
 
     const footer = html.match(/<footer\b[\s\S]*?<\/footer>/)[0];
     const prefix = route.locale === 'vi' ? '/vi' : '';

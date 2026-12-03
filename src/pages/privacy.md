@@ -1,5 +1,6 @@
 ---
 title: 'Privacy'
+description: 'The VietBeyond website uses no cookies or tracking. Learn what data GitHub Pages may process and how we handle the emails you send us.'
 layout: '~/layouts/MarkdownLayout.astro'
 ---
 
