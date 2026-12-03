@@ -329,7 +329,9 @@ const persistKey = `header-${Array.from(
           return;
         }
 
-        const activeIndex = focusableElements.indexOf(document.activeElement as HTMLElement);
+        const activeElement = document.activeElement as HTMLElement;
+        const activeIndex = focusableElements.indexOf(activeElement);
+        if (activeIndex === -1 && header?.contains(activeElement)) return;
         const lastIndex = focusableElements.length - 1;
         if (event.shiftKey && activeIndex <= 0) {
           event.preventDefault();

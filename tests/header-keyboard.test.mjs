@@ -48,6 +48,7 @@ class FakeElement {
     this.listeners = new Map();
     this.children = [];
     this.tabIndex = ['A', 'BUTTON'].includes(tagName) ? 0 : -1;
+    this.implicitlyFocusable = false;
   }
 
   addEventListener(type, listener) {
@@ -143,6 +144,7 @@ function createFixture(width = 375) {
 
   const header = new FakeElement(document, 'header');
   const nav = new FakeElement(document, 'nav');
+  nav.visible = () => !media.matches || !nav.classList.contains('hidden');
   nav.classList.add('hidden');
   const actions = new FakeElement(document, 'fixed-actions');
   actions.classList.add('hidden');
@@ -168,7 +170,19 @@ function createFixture(width = 375) {
   const obscuredMainCta = new FakeElement(document, 'obscured-main-cta', { tagName: 'A' });
   const pageContact = new FakeElement(document, 'contact-section');
   header.children = [logo, languageSwitch, toggle, firstLink, contactLink, fixedHeaderCta];
-  const documentOrder = [beforeHeader, ...header.children, obscuredMainCta];
+  const containsHeaderChild = header.contains.bind(header);
+  header.contains = (element) => element === nav || containsHeaderChild(element);
+  const documentOrder = [
+    beforeHeader,
+    logo,
+    languageSwitch,
+    toggle,
+    nav,
+    firstLink,
+    contactLink,
+    fixedHeaderCta,
+    obscuredMainCta,
+  ];
   header.querySelectorAll = (selector) => (selector === 'nav a[href]' ? [] : header.children);
 
   const hostElements = new Map([
@@ -198,7 +212,10 @@ function createFixture(width = 375) {
   host.contains = (element) => header.contains(element);
   host.connectedCallback();
 
-  const focusablesInDocument = () => documentOrder.filter((element) => element.getClientRects().length > 0);
+  const focusablesInDocument = () =>
+    documentOrder.filter(
+      (element) => element.getClientRects().length > 0 && (element.tabIndex >= 0 || element.implicitlyFocusable)
+    );
   const press = (key, shiftKey = false) => {
     const event = {
       key,
@@ -282,6 +299,18 @@ test('Tab wraps after the visible fixed header CTA instead of entering the obscu
     fixture.fixedHeaderCta,
     'Shift+Tab wraps back to the last visible header control'
   );
+});
+
+test('Tab from an implicitly focusable scrollable nav follows native navigation', () => {
+  const fixture = createFixture();
+  fixture.openMenu();
+  fixture.nav.implicitlyFocusable = true;
+  fixture.nav.focus();
+
+  const tab = fixture.press('Tab');
+
+  assert.equal(tab.defaultPrevented, false);
+  assert.equal(fixture.document.activeElement, fixture.firstLink);
 });
 
 test('choosing an in-page menu link closes the menu and focuses its destination', () => {
