@@ -1,5 +1,6 @@
 ---
 title: 'Quyền riêng tư'
+description: 'Website VietBeyond không dùng cookie hay công cụ theo dõi. Tìm hiểu về dữ liệu GitHub Pages có thể xử lý và cách chúng tôi dùng email bạn gửi.'
 layout: '~/layouts/MarkdownLayout.astro'
 ---
 
