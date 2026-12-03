@@ -151,8 +151,20 @@ function createFixture(width = 375, { locationHref = 'https://vietbeyond.com/', 
       if (type === 'change') this.listeners = this.listeners.filter((entry) => entry !== listener);
     },
   };
+  const windowListeners = new Map();
   const window = {
     location: { href: locationHref, pathname: new URL(locationHref).pathname },
+    addEventListener(type, listener) {
+      const listeners = windowListeners.get(type) ?? [];
+      listeners.push(listener);
+      windowListeners.set(type, listeners);
+    },
+    removeEventListener(type, listener) {
+      windowListeners.set(
+        type,
+        (windowListeners.get(type) ?? []).filter((entry) => entry !== listener)
+      );
+    },
     matchMedia: () => media,
     getComputedStyle: () => ({ visibility: 'visible' }),
   };

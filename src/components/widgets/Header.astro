@@ -215,6 +215,8 @@ const persistKey = `header-${Array.from(
     private onToggleClick?: () => void;
     private onNavClick?: (event: MouseEvent) => void;
     private onDropdownClick?: (event: MouseEvent) => void;
+    private onBeforeSwap?: () => void;
+    private onPopState?: () => void;
     private onPageLoad = () => {
       this.updateActiveLinks();
       this.closeOpenDropdown();
@@ -239,7 +241,7 @@ const persistKey = `header-${Array.from(
         toggle?.classList.remove('expanded');
         toggle?.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('overflow-hidden');
-        header?.classList.remove('h-screen', 'expanded', 'bg-page');
+        header?.classList.remove('expanded', 'bg-page');
         nav?.classList.add('hidden');
         lastChild?.classList.add('hidden');
       };
@@ -278,13 +280,16 @@ const persistKey = `header-${Array.from(
         this.focusPageElement(document.getElementById(decodeURIComponent(destination.hash.slice(1))));
       };
 
+      this.onBeforeSwap = closeMenu;
+      document.addEventListener('astro:before-swap', this.onBeforeSwap);
+      this.onPopState = closeMenu;
+      window.addEventListener('popstate', this.onPopState);
       // Mobile menu toggle.
       if (toggle) {
         const onToggleClick = () => {
           const expanded = toggle.classList.toggle('expanded');
           toggle.setAttribute('aria-expanded', String(expanded));
           document.body.classList.toggle('overflow-hidden');
-          header?.classList.toggle('h-screen');
           header?.classList.toggle('expanded');
           header?.classList.toggle('bg-page');
           nav?.classList.toggle('hidden');
@@ -399,6 +404,8 @@ const persistKey = `header-${Array.from(
       if (this.onScroll) document.removeEventListener('scroll', this.onScroll);
       if (this.mql && this.onMqlChange) this.mql.removeEventListener('change', this.onMqlChange);
       if (this.onMenuKeydown) document.removeEventListener('keydown', this.onMenuKeydown);
+      if (this.onBeforeSwap) document.removeEventListener('astro:before-swap', this.onBeforeSwap);
+      if (this.onPopState) window.removeEventListener('popstate', this.onPopState);
       document.removeEventListener('astro:page-load', this.onPageLoad);
     }
 
