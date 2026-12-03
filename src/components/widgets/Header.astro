@@ -210,6 +210,11 @@ const persistKey = `header-${Array.from(
     private onMqlChange?: () => void;
     private onMenuKeydown?: (event: KeyboardEvent) => void;
     private pendingFocusTarget?: URL;
+    private toggleElement?: HTMLElement;
+    private navElement?: HTMLElement;
+    private onToggleClick?: () => void;
+    private onNavClick?: (event: MouseEvent) => void;
+    private onDropdownClick?: (event: MouseEvent) => void;
     private onPageLoad = () => {
       this.updateActiveLinks();
       this.closeOpenDropdown();
@@ -221,6 +226,8 @@ const persistKey = `header-${Array.from(
       const toggle = this.querySelector<HTMLElement>('[data-aw-toggle-menu]');
       const nav = this.querySelector<HTMLElement>('#header nav');
       const lastChild = this.querySelector<HTMLElement>('#header > div > div:last-child');
+      this.toggleElement = toggle ?? undefined;
+      this.navElement = nav ?? undefined;
 
       // The header persists across view transitions (transition:persist), so
       // the server-rendered `aw-link-active` class would go stale. Re-compute it
@@ -272,35 +279,43 @@ const persistKey = `header-${Array.from(
       };
 
       // Mobile menu toggle.
-      toggle?.addEventListener('click', () => {
-        const expanded = toggle.classList.toggle('expanded');
-        toggle.setAttribute('aria-expanded', String(expanded));
-        document.body.classList.toggle('overflow-hidden');
-        header?.classList.toggle('h-screen');
-        header?.classList.toggle('expanded');
-        header?.classList.toggle('bg-page');
-        nav?.classList.toggle('hidden');
-        lastChild?.classList.toggle('hidden');
-      });
+      if (toggle) {
+        const onToggleClick = () => {
+          const expanded = toggle.classList.toggle('expanded');
+          toggle.setAttribute('aria-expanded', String(expanded));
+          document.body.classList.toggle('overflow-hidden');
+          header?.classList.toggle('h-screen');
+          header?.classList.toggle('expanded');
+          header?.classList.toggle('bg-page');
+          nav?.classList.toggle('hidden');
+          lastChild?.classList.toggle('hidden');
+        };
+        this.onToggleClick = onToggleClick;
+        toggle.addEventListener('click', onToggleClick);
+      }
 
       // Close the mobile menu when a nav link is clicked.
-      nav?.addEventListener('click', (event) => {
+      const onNavClick = (event: MouseEvent) => {
         const menuWasOpen = this.mql?.matches && toggle?.getAttribute('aria-expanded') === 'true';
         const link = (event.target as HTMLElement)?.closest<HTMLAnchorElement>('a[href]');
         this.pendingFocusTarget = undefined;
         closeMenu();
         if (menuWasOpen && link) focusPageTarget(link);
-      });
+      };
+      this.onNavClick = onNavClick;
+      nav?.addEventListener('click', onNavClick);
 
       // Desktop dropdowns open on hover/`:focus-within`. When a dropdown link is
       // clicked it keeps focus, and because the header uses `transition:persist`
       // the dropdown would stay open after the client-side navigation. Blur the
       // link on click so it closes right away (the `astro:page-load` handler is
       // the safety net if focus is restored during the swap).
-      nav?.addEventListener('click', (e) => {
+      const onDropdownClick = (e: MouseEvent) => {
         const link = (e.target as HTMLElement)?.closest<HTMLElement>('.dropdown-menu a');
         if (link) link.blur();
-      });
+      };
+      this.onDropdownClick = onDropdownClick;
+      nav?.addEventListener('click', onDropdownClick);
 
       // Close it when leaving the mobile/tablet breakpoint (desktop nav starts at `lg`).
       this.mql = window.matchMedia('(max-width: 1023px)');
@@ -369,7 +384,18 @@ const persistKey = `header-${Array.from(
     }
 
     disconnectedCallback() {
-      this.pendingFocusTarget = undefined;
+      if (this.toggleElement && this.onToggleClick) {
+        this.toggleElement.removeEventListener('click', this.onToggleClick);
+      }
+      if (this.navElement && this.onNavClick) this.navElement.removeEventListener('click', this.onNavClick);
+      if (this.navElement && this.onDropdownClick) {
+        this.navElement.removeEventListener('click', this.onDropdownClick);
+      }
+      this.toggleElement = undefined;
+      this.navElement = undefined;
+      this.onToggleClick = undefined;
+      this.onNavClick = undefined;
+      this.onDropdownClick = undefined;
       if (this.onScroll) document.removeEventListener('scroll', this.onScroll);
       if (this.mql && this.onMqlChange) this.mql.removeEventListener('change', this.onMqlChange);
       if (this.onMenuKeydown) document.removeEventListener('keydown', this.onMenuKeydown);

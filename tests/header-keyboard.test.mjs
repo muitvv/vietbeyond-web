@@ -57,6 +57,13 @@ class FakeElement {
     this.listeners.set(type, listeners);
   }
 
+  removeEventListener(type, listener) {
+    this.listeners.set(
+      type,
+      (this.listeners.get(type) ?? []).filter((entry) => entry !== listener)
+    );
+  }
+
   dispatch(type, event = {}) {
     for (const listener of this.listeners.get(type) ?? []) listener({ target: this, ...event });
   }
@@ -125,6 +132,9 @@ function createFixture(width = 375, { locationHref = 'https://vietbeyond.com/', 
     },
     getElementById(id) {
       return pageTargets.get(id) ?? null;
+    },
+    listenerCount(type) {
+      return documentListeners.get(type)?.length ?? 0;
     },
   };
   document.body = new FakeElement(document, 'body');
@@ -252,20 +262,22 @@ function createFixture(width = 375, { locationHref = 'https://vietbeyond.com/', 
     fixedHeaderCta,
     firstLink,
     header,
+    host,
     logo,
     media,
     nav,
     obscuredMainCta,
-    pageTargets,
     pageCrafts,
     pageContact,
+    pageTargets,
+    window,
+    documentListenerCount: (type) => document.listenerCount(type),
     press,
     resize(nextWidth) {
       media.matches = nextWidth <= 1023;
       media.listeners.forEach((listener) => listener({ matches: media.matches }));
     },
     toggle,
-    window,
     openMenu() {
       toggle.focus();
       toggle.dispatch('click');
@@ -354,6 +366,41 @@ test('mobile anchor focus is restored after a redirected Astro page swap', () =>
 
   assert.equal(fixture.document.activeElement, swappedCrafts);
   assert.equal(swappedCrafts.focusOptions?.preventScroll, true);
+});
+
+test('mobile anchor focus survives the persisted header reconnecting before page load', () => {
+  const fixture = createFixture(375, {
+    locationHref: 'https://vietbeyond.com/vi/',
+    contactHref: '/vi#crafts',
+  });
+  fixture.openMenu();
+  fixture.nav.dispatch('click', { target: fixture.contactLink });
+
+  fixture.host.disconnectedCallback();
+  fixture.host.connectedCallback();
+  const swappedCrafts = new FakeElement(fixture.document, 'swapped-crafts-section');
+  fixture.pageTargets.set('crafts', swappedCrafts);
+  fixture.document.activeElement = fixture.document.body;
+  fixture.window.location.href = 'https://vietbeyond.com/vi/#crafts';
+  fixture.window.location.pathname = '/vi/';
+  fixture.document.dispatch('astro:page-load');
+
+  assert.equal(fixture.document.activeElement, swappedCrafts);
+  assert.equal(swappedCrafts.focusOptions?.preventScroll, true);
+});
+
+test('reconnecting the header binds its menu and keyboard listeners once', () => {
+  const fixture = createFixture();
+  fixture.host.disconnectedCallback();
+  fixture.host.connectedCallback();
+
+  assert.equal(fixture.documentListenerCount('keydown'), 1);
+  assert.equal(fixture.documentListenerCount('astro:page-load'), 1);
+  fixture.openMenu();
+  assert.equal(fixture.toggle.getAttribute('aria-expanded'), 'true');
+  fixture.press('Escape');
+  assert.equal(fixture.toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(fixture.document.activeElement, fixture.toggle);
 });
 
 test('resizing transfers focus only when the previously focused control becomes hidden', () => {
