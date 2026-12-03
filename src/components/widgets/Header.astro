@@ -267,7 +267,7 @@ const persistKey = `header-${Array.from(
           target.setAttribute('tabindex', '-1');
           target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
         }
-        target.focus();
+        target.focus({ preventScroll: true });
       };
 
       // Mobile menu toggle.

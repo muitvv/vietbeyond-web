@@ -94,7 +94,8 @@ class FakeElement {
     return null;
   }
 
-  focus() {
+  focus(options) {
+    this.focusOptions = options;
     if (this.getClientRects().length) this.document.activeElement = this;
   }
 
@@ -326,6 +327,7 @@ test('choosing an in-page menu link closes the menu and focuses its destination'
 
   assert.equal(fixture.toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(fixture.document.activeElement, fixture.pageContact);
+  assert.equal(fixture.pageContact.focusOptions?.preventScroll, true);
 });
 
 test('localized homepage links match when the current URL has a trailing slash', () => {
