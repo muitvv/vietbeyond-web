@@ -201,14 +201,19 @@ const persistKey = `header-${Array.from(
 </style>
 
 <script>
+  const normalizePathname = (pathname: string) =>
+    pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+
   class AwHeader extends HTMLElement {
     private onScroll?: () => void;
     private mql?: MediaQueryList;
     private onMqlChange?: () => void;
     private onMenuKeydown?: (event: KeyboardEvent) => void;
+    private pendingFocusTarget?: URL;
     private onPageLoad = () => {
       this.updateActiveLinks();
       this.closeOpenDropdown();
+      this.restorePendingFocusTarget();
     };
 
     connectedCallback() {
@@ -251,8 +256,6 @@ const persistKey = `header-${Array.from(
       const focusPageTarget = (link: HTMLAnchorElement) => {
         const destination = new URL(link.href, window.location.href);
         const currentPage = new URL(window.location.href);
-        const normalizePathname = (pathname: string) =>
-          pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
         if (
           destination.origin !== currentPage.origin ||
           normalizePathname(destination.pathname) !== normalizePathname(currentPage.pathname) ||
@@ -261,13 +264,11 @@ const persistKey = `header-${Array.from(
           return;
         }
 
-        const target = document.getElementById(decodeURIComponent(destination.hash.slice(1)));
-        if (!target) return;
-        if (!target.hasAttribute('tabindex')) {
-          target.setAttribute('tabindex', '-1');
-          target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+        if (destination.pathname !== currentPage.pathname || destination.search !== currentPage.search) {
+          this.pendingFocusTarget = destination;
+          return;
         }
-        target.focus({ preventScroll: true });
+        this.focusPageElement(document.getElementById(decodeURIComponent(destination.hash.slice(1))));
       };
 
       // Mobile menu toggle.
@@ -286,6 +287,7 @@ const persistKey = `header-${Array.from(
       nav?.addEventListener('click', (event) => {
         const menuWasOpen = this.mql?.matches && toggle?.getAttribute('aria-expanded') === 'true';
         const link = (event.target as HTMLElement)?.closest<HTMLAnchorElement>('a[href]');
+        this.pendingFocusTarget = undefined;
         closeMenu();
         if (menuWasOpen && link) focusPageTarget(link);
       });
@@ -367,10 +369,38 @@ const persistKey = `header-${Array.from(
     }
 
     disconnectedCallback() {
+      this.pendingFocusTarget = undefined;
       if (this.onScroll) document.removeEventListener('scroll', this.onScroll);
       if (this.mql && this.onMqlChange) this.mql.removeEventListener('change', this.onMqlChange);
       if (this.onMenuKeydown) document.removeEventListener('keydown', this.onMenuKeydown);
       document.removeEventListener('astro:page-load', this.onPageLoad);
+    }
+
+    private restorePendingFocusTarget() {
+      const destination = this.pendingFocusTarget;
+      this.pendingFocusTarget = undefined;
+      if (!destination) return;
+
+      const currentPage = new URL(window.location.href);
+      if (
+        destination.origin !== currentPage.origin ||
+        normalizePathname(destination.pathname) !== normalizePathname(currentPage.pathname) ||
+        destination.search !== currentPage.search ||
+        destination.hash !== currentPage.hash
+      ) {
+        return;
+      }
+
+      this.focusPageElement(document.getElementById(decodeURIComponent(destination.hash.slice(1))));
+    }
+
+    private focusPageElement(target: HTMLElement | null) {
+      if (!target) return;
+      if (!target.hasAttribute('tabindex')) {
+        target.setAttribute('tabindex', '-1');
+        target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+      }
+      target.focus({ preventScroll: true });
     }
 
     // With `transition:persist` the header (and its focus) survives client-side

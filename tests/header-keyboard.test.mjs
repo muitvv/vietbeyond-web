@@ -120,6 +120,9 @@ function createFixture(width = 375, { locationHref = 'https://vietbeyond.com/', 
         (documentListeners.get(type) ?? []).filter((entry) => entry !== listener)
       );
     },
+    dispatch(type, event = {}) {
+      for (const listener of documentListeners.get(type) ?? []) listener(event);
+    },
     getElementById(id) {
       return pageTargets.get(id) ?? null;
     },
@@ -253,6 +256,7 @@ function createFixture(width = 375, { locationHref = 'https://vietbeyond.com/', 
     media,
     nav,
     obscuredMainCta,
+    pageTargets,
     pageCrafts,
     pageContact,
     press,
@@ -261,6 +265,7 @@ function createFixture(width = 375, { locationHref = 'https://vietbeyond.com/', 
       media.listeners.forEach((listener) => listener({ matches: media.matches }));
     },
     toggle,
+    window,
     openMenu() {
       toggle.focus();
       toggle.dispatch('click');
@@ -330,7 +335,7 @@ test('choosing an in-page menu link closes the menu and focuses its destination'
   assert.equal(fixture.pageContact.focusOptions?.preventScroll, true);
 });
 
-test('localized homepage links match when the current URL has a trailing slash', () => {
+test('mobile anchor focus is restored after a redirected Astro page swap', () => {
   const fixture = createFixture(375, {
     locationHref: 'https://vietbeyond.com/vi/',
     contactHref: '/vi#crafts',
@@ -338,8 +343,17 @@ test('localized homepage links match when the current URL has a trailing slash',
   fixture.openMenu();
 
   fixture.nav.dispatch('click', { target: fixture.contactLink });
+  assert.equal(fixture.pageCrafts.focusOptions, undefined, 'focus waits for the replacement page');
 
-  assert.equal(fixture.document.activeElement, fixture.pageCrafts);
+  const swappedCrafts = new FakeElement(fixture.document, 'swapped-crafts-section');
+  fixture.pageTargets.set('crafts', swappedCrafts);
+  fixture.document.activeElement = fixture.document.body;
+  fixture.window.location.href = 'https://vietbeyond.com/vi/#crafts';
+  fixture.window.location.pathname = '/vi/';
+  fixture.document.dispatch('astro:page-load');
+
+  assert.equal(fixture.document.activeElement, swappedCrafts);
+  assert.equal(swappedCrafts.focusOptions?.preventScroll, true);
 });
 
 test('resizing transfers focus only when the previously focused control becomes hidden', () => {
