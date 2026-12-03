@@ -27,6 +27,10 @@ function attribute(tag, name) {
   return tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
 }
 
+function directoryUrl(path) {
+  return `${path.replace(/\/$/, '')}/`;
+}
+
 for (const route of routes) {
   test(`${route.path} publishes a complete ${route.locale} page with matching locale links and metadata`, async () => {
     const html = await readFile(new URL(`../dist/${route.file}`, import.meta.url), 'utf8');
@@ -36,26 +40,28 @@ for (const route of routes) {
 
     const links = [...html.matchAll(/<link\b[^>]*>/g)].map(([tag]) => tag);
     const canonical = links.find((tag) => attribute(tag, 'rel') === 'canonical');
-    const expectedUrl = `https://vietbeyond.com${route.path === '/' ? '' : route.path}`;
+    const expectedUrl = `https://vietbeyond.com${directoryUrl(route.path)}`;
     assert.equal(attribute(canonical, 'href'), expectedUrl);
     const basePage = route.path.replace(/^\/vi(?=\/|$)/, '') || '/';
     for (const locale of ['en', 'vi', 'x-default']) {
       const alternate = links.find((tag) => attribute(tag, 'hreflang') === locale);
       const path = `${locale === 'vi' ? '/vi' : ''}${basePage === '/' ? '' : basePage}`;
-      assert.equal(attribute(alternate, 'href'), `https://vietbeyond.com${path}`);
+      assert.equal(attribute(alternate, 'href'), `https://vietbeyond.com${directoryUrl(path)}`);
     }
+    const ogUrl = [...html.matchAll(/<meta\b[^>]*>/g)].find(([tag]) => attribute(tag, 'property') === 'og:url');
+    assert.equal(attribute(ogUrl[0], 'content'), expectedUrl);
     const ogLocale = [...html.matchAll(/<meta\b[^>]*>/g)].find(([tag]) => attribute(tag, 'property') === 'og:locale');
     assert.equal(attribute(ogLocale[0], 'content'), route.locale === 'vi' ? 'vi_VN' : 'en_US');
 
     const footer = html.match(/<footer\b[\s\S]*?<\/footer>/)[0];
     const prefix = route.locale === 'vi' ? '/vi' : '';
-    assert.ok(footer.includes(`href="${prefix}/privacy"`));
+    assert.ok(footer.includes(`href="${prefix}/privacy/"`));
     assert.ok(footer.includes(route.privacy));
     for (const area of [html.match(/<header\b[\s\S]*?<\/header>/)[0], footer]) {
       for (const anchor of ['story', 'direction', 'crafts', 'makers', 'contact']) {
         // Every existing anchor must keep the current locale.
         if (area.includes(`#${anchor}"`)) {
-          assert.ok(area.includes(`href="${prefix || '/'}#${anchor}"`));
+          assert.ok(area.includes(`href="${directoryUrl(prefix)}#${anchor}"`));
         }
       }
     }
@@ -65,7 +71,7 @@ for (const route of routes) {
     for (const link of switches) {
       const locale = attribute(link, 'hreflang');
       const path = `${locale === 'vi' ? '/vi' : ''}${basePage === '/' ? '' : basePage}` || '/';
-      assert.equal(attribute(link, 'href'), path);
+      assert.equal(attribute(link, 'href'), directoryUrl(path));
       assert.equal(attribute(link, 'aria-current'), locale === route.locale ? 'true' : undefined);
     }
     if (basePage === '/') {
@@ -83,6 +89,7 @@ for (const route of routes) {
         ([, content]) => JSON.parse(content)
       );
       assert.equal(schema.find((entry) => entry['@type'] === 'WebSite').inLanguage, route.locale);
+      assert.equal(schema.find((entry) => entry['@type'] === 'WebSite').url, expectedUrl);
     }
   });
 }
@@ -92,13 +99,12 @@ test('shared GitHub Pages 404 offers recovery in both languages without JavaScri
   assert.ok(html.includes('Sorry, we couldn'));
   assert.ok(html.includes('Không tìm thấy trang này.'));
   assert.match(html, /href="\/"[^>]*lang="en"/);
-  assert.match(html, /href="\/vi"[^>]*lang="vi"/);
+  assert.match(html, /href="\/vi\/"[^>]*lang="vi"/);
   assert.match(html, /content="[^"]*noindex/);
 });
 
 test('sitemap includes both locale homepages and privacy pages', async () => {
   const sitemap = await readFile(new URL('../dist/sitemap-0.xml', import.meta.url), 'utf8');
-  for (const path of ['/vi', '/privacy', '/vi/privacy']) {
-    assert.ok(sitemap.includes(`https://vietbeyond.com${path}`));
-  }
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+  assert.deepEqual(urls.sort(), routes.map(({ path }) => `https://vietbeyond.com${directoryUrl(path)}`).sort());
 });
